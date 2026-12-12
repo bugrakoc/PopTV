@@ -24,6 +24,35 @@ class XtreamAccountTest {
     }
 
     @Test
+    fun `parses path playlist links and preserves prefix and port`() {
+        val a = XtreamAccount.fromPlaylistUrl("http://host.example:80/playlist/demo_user/demo_pass/m3u_plus")!!
+        assertThat(a.baseUrl).isEqualTo("http://host.example:80/")
+        assertThat(a.username).isEqualTo("demo_user")
+        assertThat(a.password).isEqualTo("demo_pass")
+        assertThat(a.liveExtension).isEqualTo("ts")
+        assertThat(a.apiUrl()).isEqualTo("http://host.example:80/player_api.php?username=demo_user&password=demo_pass")
+        assertThat(a.liveUrl("7")).isEqualTo("http://host.example:80/live/demo_user/demo_pass/7.ts")
+        val b = XtreamAccount.fromPlaylistUrl("https://host.example/panel/playlist/a+b/p%26%2F/m3u/?output=hls")!!
+        assertThat(b.baseUrl).isEqualTo("https://host.example/panel/")
+        assertThat(b.username).isEqualTo("a+b")
+        assertThat(b.password).isEqualTo("p&/")
+        assertThat(b.liveExtension).isEqualTo("m3u8")
+        assertThat(b.apiUrl()).isEqualTo("https://host.example/panel/player_api.php?username=a%2Bb&password=p%26%2F")
+    }
+
+    @Test
+    fun `rejects incomplete or unrelated path endpoints`() {
+        for (url in listOf(
+            "http://host.example/playlist/user/m3u_plus",
+            "http://host.example/playlist//pass/m3u_plus",
+            "http://host.example/playlist/user/pass/other",
+            "http://host.example/playlist/user/pass/m3u_plus/extra",
+            "http://host.example/playlist/user/%20/m3u_plus",
+            "ftp://host.example/playlist/user/pass/m3u_plus",
+        )) assertThat(XtreamAccount.fromPlaylistUrl(url)).isNull()
+    }
+
+    @Test
     fun `other links are not xtream accounts`() {
         assertThat(XtreamAccount.fromPlaylistUrl("http://host.example/list.m3u?username=u&password=p")).isNull()
         assertThat(XtreamAccount.fromPlaylistUrl("http://host.example/get.php?username=u")).isNull()

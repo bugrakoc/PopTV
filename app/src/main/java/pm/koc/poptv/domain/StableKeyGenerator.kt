@@ -2,6 +2,7 @@ package pm.koc.poptv.domain
 
 import pm.koc.poptv.core.Hashing
 import pm.koc.poptv.core.UrlUtils
+import pm.koc.poptv.core.XtreamPlaylistUrl
 
 /**
  * Generates identifiers for playlist entries that survive playlist refreshes, so favorites, history and
@@ -43,7 +44,7 @@ class StableKeyGenerator(credentials: Set<String>) {
         val segments = path.split('/').filter { it.isNotEmpty() }.toMutableList()
 
         if (credentials.isNotEmpty()) {
-            segments.removeAll { it in credentials }
+            segments.removeAll { it in credentials || XtreamPlaylistUrl.decodeSegment(it) in credentials }
         } else {
             // Unknown credentials: recognize the Xtream layouts.
             val typeIdx = segments.indexOfFirst { it.lowercase() in XTREAM_TYPES }

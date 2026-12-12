@@ -43,6 +43,21 @@ class UrlUtilsTest {
     }
 
     @Test
+    fun `path playlist credentials XMLTV and redaction`() {
+        val url = "http://example.com:80/panel/playlist/a+b/p%26%2F/m3u_plus"
+        assertThat(UrlUtils.credentials(url)).containsExactly("a+b", "p&/")
+        assertThat(UrlUtils.xtreamXmltvUrl(url))
+            .isEqualTo("http://example.com:80/panel/xmltv.php?username=a%2Bb&password=p%26%2F")
+        assertThat(UrlUtils.redact(url)).isEqualTo("http://example.com:80/panel/playlist/***/***/m3u_plus")
+        assertThat(UrlUtils.redact("http://example.com/playlist/u/p/m3u")).isEqualTo("http://example.com/playlist/***/***/m3u")
+        assertThat(UrlUtils.redact("http://example.com/get.php?username=a%2Bb&password=p%26%2F&type=m3u_plus"))
+            .isEqualTo("http://example.com/get.php?username=***&password=***&type=m3u_plus")
+        assertThat(UrlUtils.redact("http://example.com/live/a%2Bb/p%26%2F/7.ts?token=x"))
+            .isEqualTo("http://example.com/live/***/***/7.ts?token=***")
+        assertThat(UrlUtils.redact("http://example.com/list.m3u")).isEqualTo("http://example.com/list.m3u")
+    }
+
+    @Test
     fun `extension and path`() {
         assertThat(UrlUtils.extension("http://example.com/movie/u/p/123.MKV?x=1")).isEqualTo("mkv")
         assertThat(UrlUtils.extension("http://example.com/live/u/p/123")).isEmpty()

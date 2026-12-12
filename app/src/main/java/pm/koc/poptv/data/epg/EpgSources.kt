@@ -7,7 +7,7 @@ object EpgSources {
 
     /**
      * 1. URLs from the playlist header (`url-tvg` / `x-tvg-url`), 2. the Xtream `xmltv.php` link derived from
-     * a `get.php` playlist URL, 3. the manual URL from Settings. Invalid and duplicate URLs are dropped.
+     * a recognized Xtream playlist URL, 3. the manual URL from Settings. Invalid and duplicate URLs are dropped.
      */
     fun candidates(headerUrls: List<String>, playlistUrl: String?, manualUrl: String?): List<String> {
         val out = LinkedHashSet<String>()

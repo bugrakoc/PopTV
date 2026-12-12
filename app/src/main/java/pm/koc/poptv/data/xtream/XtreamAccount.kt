@@ -1,15 +1,15 @@
 package pm.koc.poptv.data.xtream
 
 import pm.koc.poptv.core.UrlUtils
-import java.net.URI
+import pm.koc.poptv.core.XtreamPlaylistUrl
 import java.net.URLEncoder
 
 /**
- * Xtream Codes account derived from a `get.php?username=U&password=P&type=m3u_plus&output=ts` playlist link.
+ * Xtream Codes account derived from a query-based or path-based playlist link.
  * Builds `player_api.php` requests and stream URLs on the same server (and path prefix) as the link.
  */
 data class XtreamAccount(
-    /** Everything before `get.php`, ending with '/'. */
+    /** Server and optional deployment prefix, ending with '/'. */
     val baseUrl: String,
     val username: String,
     val password: String,
@@ -40,22 +40,10 @@ data class XtreamAccount(
     override fun toString(): String = "XtreamAccount(${UrlUtils.redact(apiUrl())})"
 
     companion object {
-        /** Returns the account for an Xtream `get.php` link with username and password, otherwise null. */
+        /** Returns an account for a recognized Xtream playlist link, otherwise null. */
         fun fromPlaylistUrl(playlistUrl: String): XtreamAccount? {
-            val url = playlistUrl.trim()
-            val path = runCatching { URI(url).rawPath }.getOrNull() ?: return null
-            if (!path.endsWith("/get.php", ignoreCase = true)) return null
-            val params = UrlUtils.queryParams(url)
-            val user = params["username"]?.takeIf { it.isNotEmpty() } ?: return null
-            val pass = params["password"]?.takeIf { it.isNotEmpty() } ?: return null
-            val base = url.substringBefore('?').substringBefore('#')
-            val output = params["output"]?.lowercase()
-            return XtreamAccount(
-                baseUrl = base.substring(0, base.length - "get.php".length),
-                username = user,
-                password = pass,
-                liveExtension = if (output == "m3u8" || output == "hls") "m3u8" else "ts",
-            )
+            val parsed = XtreamPlaylistUrl.parse(playlistUrl) ?: return null
+            return XtreamAccount(parsed.baseUrl, parsed.username, parsed.password, parsed.liveExtension)
         }
 
         private fun query(s: String): String = URLEncoder.encode(s, "UTF-8")

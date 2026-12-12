@@ -32,39 +32,38 @@ object UrlUtils {
         return out
     }
 
-    /** Credential-like values found in the playlist URL (Xtream `username`/`password` and friends). */
-    fun credentials(playlistUrl: String): Set<String> =
-        queryParams(playlistUrl)
-            .filterKeys { it in credentialParams }
-            .values
-            .filter { it.length >= 2 }
-            .toSet()
+    /** Credential-like values from query parameters and recognized Xtream playlist paths. */
+    fun credentials(playlistUrl: String): Set<String> = buildSet {
+        addAll(queryParams(playlistUrl).filterKeys { it in credentialParams }.values.filter { it.length >= 2 })
+        XtreamPlaylistUrl.parse(playlistUrl)?.let {
+            if (it.username.length >= 2) add(it.username)
+            if (it.password.length >= 2) add(it.password)
+        }
+    }
 
-    /** Replaces credential values in a URL so it can be logged safely. */
+    /** Masks raw credential fields rather than replacing decoded values (which may not occur literally). */
     fun redact(url: String): String {
-        var out = url
-        for (secret in credentials(url)) out = out.replace(secret, "***")
-        val uri = runCatching { URI(url) }.getOrNull()
-        val userInfo = uri?.rawUserInfo
-        if (!userInfo.isNullOrEmpty()) out = out.replace("$userInfo@", "***@")
-        return out
+        val trimmed = url.trim()
+        val uri = runCatching { URI(trimmed) }.getOrNull()
+        val out = if (uri != null && uri.rawAuthority != null) {
+            val authority = uri.rawAuthority
+            val safeAuthority = if (uri.rawUserInfo != null) "***@" + authority.substringAfterLast('@') else authority
+            buildString {
+                append(uri.scheme).append("://").append(safeAuthority)
+                append(XtreamPlaylistUrl.redactPath(uri.rawPath.orEmpty()))
+                uri.rawQuery?.let { append('?').append(it) }
+                uri.rawFragment?.let { append('#').append(it) }
+            }
+        } else trimmed
+        return Regex("([?&])([^=&#]+)=([^&#]*)").replace(out) { match ->
+            if (decode(match.groupValues[2]).lowercase() in credentialParams) {
+                "${match.groupValues[1]}${match.groupValues[2]}=***"
+            } else match.value
+        }
     }
 
-    /**
-     * For Xtream Codes playlist links (`.../get.php?username=U&password=P&type=m3u_plus`) returns the
-     * matching XMLTV link (`.../xmltv.php?username=U&password=P`) on the same host, otherwise null.
-     */
-    fun xtreamXmltvUrl(playlistUrl: String): String? {
-        val uri = runCatching { URI(playlistUrl.trim()) }.getOrNull() ?: return null
-        val path = uri.rawPath ?: return null
-        if (!path.endsWith("/get.php", ignoreCase = true)) return null
-        val params = queryParams(playlistUrl)
-        val user = params["username"] ?: return null
-        val pass = params["password"] ?: return null
-        val base = playlistUrl.trim().substringBefore('?')
-        val prefix = base.substring(0, base.length - "get.php".length)
-        return "${prefix}xmltv.php?username=${encode(user)}&password=${encode(pass)}"
-    }
+    /** Derives the matching XMLTV endpoint from either supported Xtream playlist URL. */
+    fun xtreamXmltvUrl(playlistUrl: String): String? = XtreamPlaylistUrl.parse(playlistUrl)?.xmltvUrl()
 
     /** Lower-cased file extension of the URL path ("mkv", "ts", "m3u8"), or "" when there is none. */
     fun extension(url: String): String {
@@ -85,5 +84,4 @@ object UrlUtils {
     }
 
     private fun decode(s: String): String = runCatching { URLDecoder.decode(s, "UTF-8") }.getOrDefault(s)
-    private fun encode(s: String): String = java.net.URLEncoder.encode(s, "UTF-8")
 }

@@ -13,6 +13,10 @@ PopTV does not include any content or playlists. It plays what your own provider
 - One M3U URL (the username and password are part of the URL). It is checked, downloaded with progress, and
   you get a clear message on errors: invalid URL, network failure, HTTP 401/403/404, an empty playlist, or a
   response that isn't a playlist.
+- Recognizes Xtream playlist links in both `/get.php?username=USER&password=PASS&type=m3u_plus&output=ts`
+  and `/playlist/USER/PASS/m3u_plus` (also `/m3u`) forms. The original URL is downloaded first;
+  if that fails, PopTV can try the provider's `player_api.php` if supported. Path links default to
+  TS for API-generated live streams unless `output=hls` or `output=m3u8` is specified.
 - The URL is stored encrypted with an Android Keystore AES-GCM key. "Log out / change playlist" in Settings
   deletes everything.
 - Refresh on demand, plus a background refresh every 24 h by default (configurable). Favorites, history and
@@ -56,7 +60,7 @@ PopTV does not include any content or playlists. It plays what your own provider
 **Program guide (EPG)**
 - Sources, tried in this order:
   1. `url-tvg` / `x-tvg-url` from the playlist header.
-  2. The Xtream Codes `xmltv.php` URL derived from a `get.php` playlist URL.
+  2. The Xtream Codes `xmltv.php` URL derived from a recognized query-based or path-based Xtream playlist URL.
   3. A manual XMLTV URL from Settings.
 - Supports gzip (`.xml.gz`) and plain XML. Uses a streaming parser and keeps only 6 h of past and 3 days of
   future programmes.

@@ -333,7 +333,7 @@ class PlayerViewModel @Inject constructor(
     private fun onError(error: PlaybackException) {
         val http = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
         val kind = PlaybackErrors.classify(error.errorCode, http)
-        Log.w(TAG, "Playback error ${error.errorCodeName} (http=$http, kind=$kind): ${error.message}")
+        Log.w(TAG, "Playback error ${error.errorCodeName} (http=$http, kind=$kind)")
         val p = _player.value ?: return
 
         if (kind == PlaybackErrorKind.BEHIND_LIVE_WINDOW) {

@@ -19,6 +19,19 @@ class EpgSourcesTest {
     }
 
     @Test
+    fun `path playlist provides automatic EPG source`() {
+        assertThat(EpgSources.candidates(
+            listOf("http://example.com/guide.xml"),
+            "http://example.com:80/playlist/demo_user/demo_pass/m3u_plus",
+            "https://guide.example.com/tr.xml",
+        )).containsExactly(
+            "http://example.com/guide.xml",
+            "http://example.com:80/xmltv.php?username=demo_user&password=demo_pass",
+            "https://guide.example.com/tr.xml",
+        ).inOrder()
+    }
+
+    @Test
     fun `nothing available`() {
         assertThat(EpgSources.candidates(emptyList(), "http://example.com/list.m3u", "")).isEmpty()
         assertThat(EpgSources.candidates(emptyList(), null, null)).isEmpty()

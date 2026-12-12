@@ -101,7 +101,7 @@ class PlaylistRepository @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Import failed: ${e.javaClass.simpleName} ${e.message}")
+                Log.w(TAG, "Import failed: ${e.javaClass.simpleName}")
                 Result.failure(AppError.from(e))
             }
         }

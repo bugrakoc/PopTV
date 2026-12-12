@@ -45,7 +45,7 @@ data class ImportSummary(val entries: Int, val epgUrls: List<String>)
  * (Room) run concurrently through a small channel, so neither the whole file nor the whole entry list is
  * ever held in memory. Old rows are removed only after the new import completed successfully.
  *
- * Xtream Codes links (`get.php?username=...`) fall back to the `player_api.php` API when the M3U download
+ * Recognized Xtream Codes playlist links fall back to the `player_api.php` API when the M3U download
  * fails: some providers keep the API working while `get.php` is broken or disabled.
  */
 @Singleton
@@ -93,13 +93,13 @@ class PlaylistImporter @Inject constructor(
             importM3u(url, mapper(firstGeneration), firstGeneration, onProgress)
         } catch (e: Exception) {
             if (account == null || !canFallBack(e)) throw e
-            Log.i(TAG, "Playlist download failed (${e.javaClass.simpleName} ${e.message}); trying the Xtream Codes API")
+            Log.i(TAG, "Playlist download failed (${e.javaClass.simpleName}); trying the Xtream Codes API")
             try {
                 xtream.login(account)
             } catch (x: Exception) {
                 // The API's verdict on the account is more useful than the M3U error; anything else is not.
                 if (x is CancellationException || x is AppError.AccountRejected) throw x
-                Log.w(TAG, "Xtream API login failed too: ${x.javaClass.simpleName} ${x.message}")
+                Log.w(TAG, "Xtream API login failed too: ${x.javaClass.simpleName}")
                 throw e
             }
             // A generation of its own: rows of a partial M3U download go away with the old library on success.

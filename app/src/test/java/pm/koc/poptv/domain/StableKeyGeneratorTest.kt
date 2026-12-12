@@ -2,6 +2,7 @@ package pm.koc.poptv.domain
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import pm.koc.poptv.core.UrlUtils
 
 class StableKeyGeneratorTest {
 
@@ -20,6 +21,17 @@ class StableKeyGeneratorTest {
         val b = StableKeyGenerator(setOf("newuser", "newpass"))
             .keyFor(null, "https://new.example.com/live/newuser/newpass/12345.m3u8")
         assertThat(a).isEqualTo(b)
+    }
+
+    @Test
+    fun `path playlist credentials produce equivalent keys for encoded stream URLs`() {
+        val path = "http://example.com/playlist/a+b/p%26%2F/m3u_plus"
+        val query = "http://example.com/get.php?username=a%2Bb&password=p%26%2F"
+        val a = StableKeyGenerator(UrlUtils.credentials(path))
+        val b = StableKeyGenerator(UrlUtils.credentials(query))
+        assertThat(a.normalizedPath("http://example.com/live/a%2Bb/p%26%2F/123.ts")).isEqualTo("/live/123")
+        assertThat(a.keyFor(null, "http://example.com/live/a%2Bb/p%26%2F/123.ts"))
+            .isEqualTo(b.keyFor(null, "http://example.com/live/a+b/p%26%2F/123.m3u8"))
     }
 
     @Test

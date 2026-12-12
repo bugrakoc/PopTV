@@ -117,7 +117,7 @@ class EpgRepository @Inject constructor(
                 _state.value = EpgRefreshState.Idle
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "EPG source failed (${UrlUtils.redact(url)}): ${e.javaClass.simpleName} ${e.message}")
+                Log.w(TAG, "EPG source failed (${UrlUtils.redact(url)}): ${e.javaClass.simpleName}")
             }
         }
         markUnavailable()

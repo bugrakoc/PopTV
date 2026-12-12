@@ -3,7 +3,7 @@ name: Build PopTV APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/xtream-playlist-path]
 
 permissions:
   contents: read

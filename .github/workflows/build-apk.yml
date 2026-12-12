@@ -1,0 +1,71 @@
+name: Build PopTV APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install Android SDK platform
+        shell: bash
+        run: |
+          (set +o pipefail; yes | sdkmanager --licenses >/dev/null)
+          sdkmanager "platforms;android-37" "platform-tools"
+
+      # The project signs release APKs with the standard Android debug signing
+      # configuration. Reuse the developer's debug keystore if supplied.
+      - name: Prepare signing key
+        shell: bash
+        env:
+          POPTV_DEBUG_KEYSTORE_BASE64: ${{ secrets.POPTV_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -n "$POPTV_DEBUG_KEYSTORE_BASE64" ]]; then
+            mkdir -p "$HOME/.android"
+            umask 077
+            printf '%s' "$POPTV_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          else
+            echo "::warning::No persistent debug keystore configured. The APK can be installed on a new device, but future builds may require uninstalling the old app first."
+          fi
+
+      - name: Run unit tests and build release APK
+        run: bash ./gradlew --no-daemon testDebugUnitTest assembleRelease
+
+      - name: Verify and package APK
+        shell: bash
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          test -s "$apk"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk"
+          mkdir -p dist
+          cp "$apk" dist/PopTV-release.apk
+          (cd dist && sha256sum PopTV-release.apk > SHA256SUMS.txt)
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PopTV-release
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
